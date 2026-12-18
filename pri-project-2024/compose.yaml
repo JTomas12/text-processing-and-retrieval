@@ -1,0 +1,6 @@
+services:
+  solr:
+    image: solr:9
+    ports:
+      - "127.0.0.1:8983:8983"
+    command: ["solr-precreate", "pri-project-2024"]

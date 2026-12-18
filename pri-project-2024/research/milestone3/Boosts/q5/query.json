@@ -1,0 +1,13 @@
+{
+    "query": "(venomous dangerous) AND australia",
+    "fields": "id, name, kingdom, introduction, sections, score",
+    "params": {
+        "defType": "edismax",
+        "qf": "introduction^4 sections^3",
+        "bq": "sections:(venomous^8 dangerous^6 australia^1) introduction:(venomous^8 dangerous^6 australia^2)",
+        "pf": "introduction^5 sections^4",
+        "tie": 0.4,
+        "mm": "3<100%",
+        "rows": 300
+    }
+}
