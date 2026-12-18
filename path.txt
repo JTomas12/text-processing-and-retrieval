@@ -1,0 +1,76 @@
+--create container 
+
+sudo docker run -p 8983:8983 --name meic_solrr -v /home/n00n/Desktop/MEIC/pri/MEIC-PRI/data -d solr:9 solr-precreate courses
+
+
+
+--delete core
+
+sudo docker exec meic_solr bin/solr delete -c speciesv2
+
+
+
+-- change schema
+
+curl -X POST -H 'Content-type:application/json' --data-binary "@advanced_schema.json" http://localhost:8983/solr/speciesv2/schema
+
+-- copy kingdom_synonyms.txt to solr // cs_synonyms.txt
+
+sudo docker cp /home/n00n/Desktop/MEIC/PRI/MEIC-PRI/milestone2/schemas/kingdom_synonyms.txt meic_solr:/var/solr/data/speciesv2/conf
+sudo docker cp /home/n00n/Desktop/MEIC/PRI/MEIC-PRI/milestone2/schemas/cs_synonyms.txt meic_solr:/var/solr/data/speciesv2/conf
+sudo docker cp /home/n00n/Desktop/MEIC/PRI/MEIC-PRI/milestone2/schemas/intro_section_synonyms.txt meic_solr:/var/solr/data/speciesv2/conf
+
+-- create core
+
+sudo docker exec meic_solr bin/solr create_core -c speciesv2
+
+-- input documents
+
+curl -X POST -H 'Content-type:application/json' --data-binary "@meic_courses.json" http://localhost:8983/solr/courses/update?commit=true
+
+
+-- delete content in species
+
+curl -X POST -H 'Content-Type: application/json' --data-binary '{"delete": {"query": "*:*"}}' http://localhost:8983/solr/speciesV0/update?commit=true
+
+
+-- Add Species data
+
+curl -X POST -H 'Content-type:application/json' --data-binary "@transformed_species_data.json" http://localhost:8983/solr/speciesv2/update?commit=true
+
+-- Submit query and convert results to TREC format
+
+./../scripts/query_solr.py --query query.json --uri http://localhost:8983/solr --collection species | ./../scripts/solr2trec.py > results_trec.txt
+
+(In case permission denied for both files): chmod +x ./../scripts/FILE.py
+
+-- Convert qrels into TREC format and then manually judge the relevance (0 for non-relevant, 1 for relevant)
+
+cat qrels.txt | ./../scripts/qrels2trec.py > qrels_trec.txt
+
+-- Evaluate results
+
+./trec_eval/trec_eval qrels_trec.txt results_trec.txt
+
+-- Evaluate UBuntu - Nuno:
+
+valgrind --leak-check=full --track-origins=yes ./../../trec_eval qrels_trec.txt results_trec.txt
+
+
+-- Generate Precision-Recall curve
+
+cat results_trec.txt | ./scripts/plot_pr.py --qrels qrels_trec.txt --output prec_rec.png
+
+
+
+-- inside milestone3 easy evaluate
+
+python3 evalute.py Original_System/q2/qrels_trec.txt subset/q2TP.txt
+
+
+
+
+-- pipeline
+./../scripts/query_solr.py --query query.json --uri http://localhost:8983/solr --collection speciesv2 | ./../scripts/solr2trec.py > results_trec.txt
+cat qrels.txt | ./../scripts/qrels2trec.py > qrels_trec.txt
+cat results_trec.txt | ./../scripts/plot_pr.py --qrels qrels_trec.txt --output prec_rec.png

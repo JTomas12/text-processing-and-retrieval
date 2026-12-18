@@ -1,0 +1,9 @@
+{
+    "query": "(endangered species) AND Portugal ",
+    "fields": "id, name, kingdom, introduction, sections, score, conservation_status",
+    "params": {
+        "defType": "edismax",
+        "qf": "introduction sections conservation_status",
+        "rows": 50
+    }
+}
